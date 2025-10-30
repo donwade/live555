@@ -1,0 +1,60 @@
+#!/bin/bash
+
+# Download the latest live555 source code
+#wget http://www.live555.com/liveMedia/public/liveMedia.tar.gz
+
+function make_pc()
+{
+
+cat << __EOF > live555.pc
+prefix=/usr/local
+exec_prefix=\${prefix}
+libdir=\${exec_prefix}/lib
+includedir=\${prefix}/include
+
+Name: live555
+Description: Live555 Streaming Media libraries
+Version: 69.69.69
+Libs: -L\${libdir} -lliveMedia -lgroupsock -lBasicUsageEnvironment -lUsageEnvironment -lssl -lcrypto
+Cflags: -I\${includedir}/live -I\${includedir} -I\${includedir}/liveMedia -I\${includedir}/groupsock -I\${includedir}/BasicUsageEnvironment -I\${includedir}/UsageEnvironment
+__EOF
+
+sudo cp live555.pc /usr/share/pkgconfig/live555.pc
+ls -al /usr/share/pkgconfig/live555.pc
+cat /usr/share/pkgconfig/live555.pc
+}
+
+
+ask 'get source again' 7
+if [ $? != 0 ]; then
+    rm live555-latest.tar.gz*
+    wget http://www.live555.com/liveMedia/public/live555-latest.tar.gz
+    rm -rf live
+    tar xvfz live555-latest.tar.gz
+fi
+
+cd live
+ls
+sleep 4
+
+# Generate Makefiles for your system (e.g., Linux)
+export CFLAGS=-std=c++20
+export CXXFLAGS=$CFLAGS
+export CPPFLAGS=$CFLAGS
+
+YELLOW "remember to mod config.linux-64bit to accept above flags"
+sleep 3
+./genMakefiles linux-64bit
+rm -f *.log
+
+# Build and install
+make clean
+make | tee ../build.log
+if [ $? == 0 ]; then
+    sudo make SHELL='/bin/bash -x'  install | tee ../install.log
+    make_pc
+else
+    RED "make failed"
+fi
+
+ls ../*.log
